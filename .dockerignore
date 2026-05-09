@@ -1,0 +1,9 @@
+bin/
+obj/
+app.db
+*.db
+.vs/
+.user
+*.user
+**/.DS_Store
+**/Thumbs.db
