@@ -1,16 +1,24 @@
-name: Docker Image CI
+name: Docker Image Artifact CI
 
 on:
   push:
     branches: [ "main" ]
 
 jobs:
-
   build:
-
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
-    - name: Build the Docker image
-      run: docker build . --file Dockerfile --tag my-db-codefirst-image:$(date +%s)
+      - uses: actions/checkout@v4
+
+      - name: Build the Docker image
+        run: docker build . --file Dockerfile --tag my-db-codefirst-image:${{ github.sha }}
+
+      - name: Save image as tar
+        run: docker save my-db-codefirst-image:${{ github.sha }} -o image.tar
+
+      - name: Upload image artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-image-${{ github.sha }}
+          path: image.tar
