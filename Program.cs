@@ -4,12 +4,20 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.EntityFrameworkCore;
 using CodeFirstEFcore.Data;
+using Azure.Extensions.AspNetCore.Configuration.Secrets;
+using Azure.Identity;
 
 var builder = Host.CreateDefaultBuilder(args)
 	.ConfigureAppConfiguration((hostingContext, config) =>
 	{
 		config.AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
 			  .AddEnvironmentVariables();
+
+		var keyVaultUri = config.Build().GetValue<string>("KeyVault:VaultUri");
+		if (!string.IsNullOrWhiteSpace(keyVaultUri))
+		{
+			config.AddAzureKeyVault(new Uri(keyVaultUri), new DefaultAzureCredential());
+		}
 	})
 	.ConfigureServices((context, services) =>
 	{
@@ -27,8 +35,8 @@ var builder = Host.CreateDefaultBuilder(args)
 	});
 
 using var host = builder.Build();
-
 using var scope = host.Services.CreateScope();
+
 var services = scope.ServiceProvider;
 var db = services.GetRequiredService<AppDbContext>();
 
@@ -38,3 +46,4 @@ var seeder = services.GetRequiredService<Seeder>();
 await seeder.SeedAsync();
 
 Console.WriteLine($"Books in database: {db.Books.Count()}");
+

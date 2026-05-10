@@ -13,26 +13,82 @@ public class Seeder
         _db = db;
     }
 
-    public Task SeedAsync()
+    public async Task SeedAsync()
     {
-        if (_db.Books.Any())
-            return Task.CompletedTask;
+        const int targetBookCount = 50;
+        var currentBookCount = _db.Books.Count();
+        if (currentBookCount >= targetBookCount)
+            return;
 
-        var author1 = new Author { Name = "Jane Austen" };
-        var author2 = new Author { Name = "George Orwell" };
+        var authorNames = new[]
+        {
+            "Jane Austen",
+            "George Orwell",
+            "Harper Lee",
+            "Mark Twain",
+            "Mary Shelley",
+            "Leo Tolstoy",
+            "Virginia Woolf",
+            "Ernest Hemingway",
+            "Charles Dickens",
+            "Fyodor Dostoevsky"
+        };
 
-        var category1 = new Category { Name = "Classic" };
-        var category2 = new Category { Name = "Dystopia" };
+        var categoryNames = new[]
+        {
+            "Classic",
+            "Dystopia",
+            "Historical Fiction",
+            "Science Fiction",
+            "Drama",
+            "Fantasy",
+            "Mystery",
+            "Philosophy"
+        };
 
-        var publisher1 = new Publisher { Name = "Penguin Classics" };
-        var publisher2 = new Publisher { Name = "Secker & Warburg" };
+        var publisherNames = new[]
+        {
+            "Penguin Classics",
+            "HarperCollins",
+            "Oxford Press",
+            "Vintage Books",
+            "Random House",
+            "Secker & Warburg"
+        };
 
-        var book1 = new Book { Title = "Pride and Prejudice", Author = author1, Category = category1, Publisher = publisher1 };
-        var book2 = new Book { Title = "1984", Author = author2, Category = category2, Publisher = publisher2 };
+        var authors = _db.Authors.ToList();
+        if (authors.Count == 0)
+        {
+            authors = authorNames.Select(name => new Author { Name = name }).ToList();
+            _db.AddRange(authors);
+        }
 
-        _db.AddRange(author1, author2, category1, category2, publisher1, publisher2, book1, book2);
-        _db.SaveChanges();
+        var categories = _db.Categories.ToList();
+        if (categories.Count == 0)
+        {
+            categories = categoryNames.Select(name => new Category { Name = name }).ToList();
+            _db.AddRange(categories);
+        }
 
-        return Task.CompletedTask;
+        var publishers = _db.Publishers.ToList();
+        if (publishers.Count == 0)
+        {
+            publishers = publisherNames.Select(name => new Publisher { Name = name }).ToList();
+            _db.AddRange(publishers);
+        }
+
+        var booksToAdd = Enumerable.Range(currentBookCount + 1, targetBookCount - currentBookCount)
+            .Select(i => new Book
+            {
+                Title = $"Book Title {i:00}",
+                Author = authors[(i - 1) % authors.Count],
+                Category = categories[(i - 1) % categories.Count],
+                Publisher = publishers[(i - 1) % publishers.Count]
+            })
+            .ToList();
+
+        _db.AddRange(booksToAdd);
+
+        await _db.SaveChangesAsync();
     }
 }
